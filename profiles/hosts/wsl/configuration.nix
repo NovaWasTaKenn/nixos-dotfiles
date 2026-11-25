@@ -14,7 +14,6 @@
   imports = [
     # Include the results of the hardware scan.
     ../../../modules/nixos/wsl.nix
-    ../../../modules/nixos/networking/bluetooth.nix
     ./hardware-configuration.nix
     #../../nixos/modules/graphics/nvidia.nix
     #../../nixos/modules/security/fail2ban.nix
@@ -44,6 +43,17 @@
     # Nixos
     nix.settings.experimental-features = ["nix-command" "flakes"];
 
+    # The store had never been collected here (the desktop host had this, the
+    # WSL copy dropped it), reaching 109 GB / 14 generations and filling the
+    # D: volume that backs the VHD. See docs/project-mgmt/bugs.md.
+    nix.optimise.automatic = true;
+
+    nix.gc = {
+      automatic = true;
+      dates = "weekly";
+      options = "--delete-older-than 14d";
+    };
+
     nixpkgs.config.allowUnfree = true;
 
     # Set your time zone.
@@ -64,74 +74,38 @@
       LC_TIME = "fr_FR.UTF-8";
     };
 
-    # Enable the X11 windowing system.
-    # You can disable this if you're only using the Wayland session.
-    services.xserver.enable = true;
+    # No display server, desktop environment or printing in this host: WSLg
+    # supplies the Wayland/X display and the PulseAudio sink from the Windows
+    # side (PULSE_SERVER=unix:/mnt/wslg/PulseServer), so GUI apps launched from
+    # the distro render through it directly. The Plasma/SDDM/X11/CUPS/pipewire
+    # stack below was inherited from the desktop host and was pure closure
+    # weight — SDDM was "active" with zero Xorg processes and pipewire was not
+    # running at all.
 
-    # Enable the KDE Plasma Desktop Environment.
-    services.displayManager.sddm.enable = true;
-    services.desktopManager.plasma6.enable = true;
-
-    # Configure keymap in X11
-    services.xserver.xkb = {
-      layout = "fr";
-      variant = "azerty";
-    };
-
-    # Configure console keymap
+    # Console keymap still applies to the (rarely used) Linux console.
     console.keyMap = "fr";
 
-    # Enable CUPS to print documents.
-    services.printing.enable = true;
-
-    # Enable sound with pipewire.
-    services.pulseaudio.enable = false;
-    security.rtkit.enable = true;
-    services.pipewire = {
-      enable = true;
-      alsa.enable = true;
-      alsa.support32Bit = true;
-      pulse.enable = true;
-      # If you want to use JACK applications, uncomment this
-      #jack.enable = true;
-
-      # use the example session manager (no others are packaged yet so this is enabled by default,
-      # no need to redefine it in your config for now)
-      #media-session.enable = true;
-    };
-
-    # Enable touchpad support (enabled default in most desktopManager).
-    # services.xserver.libinput.enable = true;
-
-    # Define a user account. Don't forget to set a password with ‘passwd’.
+    # Define a user account. Don't forget to set a password with 'passwd'.
     users.users.quentin-pro = {
       isNormalUser = true;
       description = " quentin-pro";
       shell = pkgs.zsh;
-      extraGroups = ["networkmanager" "wheel"];
-      packages = with pkgs; [
-        kdePackages.kate
-        #  thunderbird
-      ];
+      extraGroups = ["wheel"];
     };
 
-    # Déplacer dans la config utilisateur home-manager
-    # Install firefox.
-    programs.firefox.enable = true;
+    # Firefox is NOT installed in the distro: interactive auth flows go through
+    # the Windows Firefox, which works well and avoids a second browser profile.
     programs.zsh.enable = true;
 
     # List packages installed in system profile. To search, run:
     # $ nix search wget
     environment.systemPackages = with pkgs; [
-      #  vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
-      #  wget
       home-manager
     ];
 
-    fonts = {
-      packages = with pkgs; [] ++ builtins.filter lib.attrsets.isDerivation (builtins.attrValues pkgs.nerd-fonts);
-      fontDir.enable = true;
-    };
+    # Fonts are provided per-user via home-manager's fonts.fontconfig in
+    # profiles/users/quentin-pro.nix. The identical nerd-fonts set used to be
+    # declared here as well, doubling it in the closure for no benefit.
 
     programs.neovim.defaultEditor = true;
     # Some programs need SUID wrappers, can be configured further or are

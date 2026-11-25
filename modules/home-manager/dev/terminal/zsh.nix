@@ -1,4 +1,8 @@
-{lib, ...}: {
+{
+  config,
+  lib,
+  ...
+}: {
   imports = [
     ./starship.nix
     ./tmux.nix
@@ -16,7 +20,7 @@
     enableCompletion = true;
     autosuggestion.enable = true;
     syntaxHighlighting.enable = true;
-    dotDir = ".config/zsh";
+    dotDir = "${config.xdg.configHome}/zsh";
 
     shellAliases = {
       # TODO: Move to a management script
@@ -35,12 +39,12 @@
 
       gps = "git pull";
 
-      ff = "fuck";
-
+      kc = "kubectl config use-context";
       ka = "kubectl apply -f";
       kd = "kubectl delete";
       k = "kubectl";
       kg = "kubectl get";
+      kde = "kubectl describe";
 
       p = "python";
       pm = "python manage.py";

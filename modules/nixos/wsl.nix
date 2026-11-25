@@ -12,9 +12,15 @@ in {
   config = {
     wsl = {
       enable = true;
-      automountPath = "/mnt";
+      wslConf.automount.root = "/mnt";
       defaultUser = elemAt config.generalOptions.users 0;
-      startMenuLaunchers = true;
+      # Disabled: this rsyncs every .desktop file into /usr/share/applications,
+      # which WSLg's rdprail-shell enumerates. Its app-list code segfaults on
+      # this distro (weston dies in free_app_entry(), 11 times in under a
+      # second, after which WSLGd stops retrying and ALL GUI apps are dead).
+      # The Ghostty shortcut in modules/home-manager/windows.nix is written
+      # independently, so nothing is lost by turning this off.
+      startMenuLaunchers = false;
 
       # Enable native Docker support
       # docker-native.enable = true;

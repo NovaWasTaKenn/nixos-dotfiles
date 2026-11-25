@@ -28,6 +28,10 @@ in {
   programs.obsidian = {
     enable = true;
 
+    # Config-only: manage the vault registry and .obsidian/ without installing
+    # the GUI. `package` is nullable and gates home.packages.
+    package = null;
+
     defaultSettings = {
       # Fresh vaults start in restricted mode: let community plugins load
       app.restrictedMode = false;

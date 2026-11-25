@@ -1,3 +1,18 @@
+# VS Code, built by nix and run as a Linux GUI app through WSLg.
+#
+# This replaces the previous arrangement, where the work host used native
+# Windows VS Code (via the Remote-WSL extension) and this module merely pushed
+# generated settings.json/keybindings.json onto /mnt/c and shelled out to
+# code.cmd to install extensions. WSLg runs Linux GUI apps directly, so the
+# editor can now live in the same closure as the toolchain it drives — which
+# removes the Remote-WSL indirection rather than adding complexity.
+#
+# Consequences of the move:
+#   * Extensions are nix-built derivations, pinned by the flake. No marketplace
+#     installs at activation time.
+#   * The editor sees the Linux filesystem and the nix/devshell toolchains
+#     natively; no more Windows interpreter paths in settings.
+#   * `code` from a WSL shell opens THIS editor, not the Windows one.
 {
   pkgs,
   config,
@@ -7,13 +22,19 @@
 }: let
   isWork = host == "wsl";
 
-  # Work machine runs native Windows VS Code (via the WSL Remote extension);
-  # the nix-built Linux vscode binary doesn't run there, so its config is
-  # pushed out to the real Windows profile instead of managed through
-  # programs.vscode. See modules/nixos/wsl.nix for the /mnt automount.
-  winUser = "qlenestour";
-  winVscodeUserDir = "/mnt/c/Users/${winUser}/AppData/Roaming/Code/User";
-  jsonFormat = pkgs.formats.json {};
+  # The `code` CLI wrapper refuses to run under WSL without an interactive
+  # "continue anyway? [y/N]" confirmation. That prompt also blocks the
+  # home-manager activation step that shells out to `code` to reconcile
+  # extensions, so the opt-out has to live on the binary itself:
+  # home.sessionVariables only reaches interactive shells, not activation.
+  vscodePkg = pkgs.symlinkJoin {
+    name = "vscode-wsl";
+    paths = [pkgs.vscode];
+    nativeBuildInputs = [pkgs.makeWrapper];
+    postBuild = ''
+      wrapProgram $out/bin/code --set DONT_PROMPT_WSL_INSTALL 1
+    '';
+  };
 
   marketplaceExts = pkgs.vscode-utils.extensionsFromVscodeMarketplace;
 
@@ -44,66 +65,65 @@
     }
   ];
 
-  # Installed on native Windows VS Code via its CLI (see home.activation
-  # below) rather than through nix-built vscode-extensions derivations.
-  workExtensionIds = [
-    "dracula-theme.theme-dracula"
-    "HashiCorp.terraform"
-    "ms-python.python"
-    "asvetliakov.vscode-neovim"
-    "skellock.just"
-    "ms-azuretools.vscode-bicep"
-    "ms-vscode.powershell"
-    "guichina.code-telescope"
-    "sirmspencer.vscode-autohide"
-    "willasm.obsidian-md-vsc"
-  ];
-
-  personalExtensions = with pkgs.vscode-extensions; [
+  # Shared by both hosts.
+  baseExtensions = with pkgs.vscode-extensions; [
     dracula-theme.theme-dracula
+    pkief.material-icon-theme
     hashicorp.terraform
     ms-python.python
     asvetliakov.vscode-neovim
     skellock.just
-    golang.go
-    redhat.ansible
     jnoortheen.nix-ide
   ];
 
-  personalAllExtensions = personalExtensions ++ codeTelescopeExt ++ autoHideExt ++ obsidianExt;
+  # Personal desktop only.
+  personalExtensions = with pkgs.vscode-extensions; [
+    golang.go
+    redhat.ansible
+  ];
+
+  # Work only. ms-vscode.powershell is deliberately NOT here: it exists in
+  # nixpkgs, but it starts a PowerShell language host, and pwsh is not
+  # installed in this distro — PowerShell lives on the Windows side.
+  workExtensions = with pkgs.vscode-extensions; [
+    ms-azuretools.vscode-bicep
+  ];
 
   commonSettings = {
     "workbench.colorTheme" = "Dracula";
+    "workbench.iconTheme" = "material-icon-theme";
     "obsidian-md-vsc.defaultVault" = "personal";
     "obsidian-md-vsc.defaultVaultPath" = "${config.home.homeDirectory}/Documents/personal";
   };
 
-  # Imported verbatim from the real Windows profile at
-  # ${winVscodeUserDir}/settings.json so applying this is a no-op on day one.
+  # Carried over from the Windows profile, minus everything Windows-specific.
+  # Notably dropped: python.defaultInterpreterPath, which pointed at
+  # c:\Users\qlenestour\...\Python311\python.exe. Python now comes from the
+  # per-project devshells, so letting the extension discover it is correct.
   workSettings = {
     "terminal.integrated.persistentSessionScrollback" = 1000;
     "terminal.integrated.scrollback" = 10000;
-    "workbench.colorTheme" = "Tiny Light";
+    "terminal.integrated.stickyScroll.enabled" = false;
     "files.watcherExclude" = {
       "**/.bloop" = true;
       "**/.metals" = true;
       "**/.ammonite" = true;
     };
     "editor.largeFileOptimizations" = false;
-    "git.enableSmartCommit" = true;
-    "python.defaultInterpreterPath" = "c:\\Users\\qlenestour\\AppData\\Local\\Programs\\Python\\Python311\\python.exe";
-    "python.analysis.extraPaths" = [];
-    "github.copilot.editor.enableAutoCompletions" = true;
-    "editor.unicodeHighlight.invisibleCharacters" = false;
-    "explorer.openEditors.visible" = 1;
-    "python.createEnvironment.trigger" = "off";
     "editor.lineNumbers" = "relative";
+    "editor.unicodeHighlight.invisibleCharacters" = false;
+    "git.enableSmartCommit" = true;
+    "python.analysis.extraPaths" = [];
+    "python.createEnvironment.trigger" = "off";
+    "explorer.openEditors.visible" = 1;
     "zenMode.hideLineNumbers" = false;
-    "github.copilot.nextEditSuggestions.enabled" = true;
-    "terminal.integrated.stickyScroll.enabled" = false;
     "terraform.validation.enableEnhancedValidation" = false;
     "diffEditor.ignoreTrimWhitespace" = false;
     "workbench.secondarySideBar.defaultVisibility" = "hidden";
+    "workbench.activityBar.location" = "hidden";
+    "workbench.sideBar.location" = "right";
+    "github.copilot.editor.enableAutoCompletions" = true;
+    "github.copilot.nextEditSuggestions.enabled" = true;
     "github.copilot.enable" = {
       "*" = false;
       "plaintext" = false;
@@ -126,11 +146,6 @@
       "https://docs.solo.io" = true;
       "https://arxiv.org" = true;
     };
-    "chat.viewSessions.orientation" = "stacked";
-    "workbench.iconTheme" = "material-icon-theme";
-    "chat.mcp.gallery.enabled" = true;
-    "workbench.activityBar.location" = "hidden";
-    "workbench.sideBar.location" = "right";
     "chat.tools.terminal.autoApprove" = {
       "/^python manage\\.py check$/" = {
         approve = true;
@@ -145,13 +160,33 @@
         matchCommandLine = true;
       };
     };
+    "chat.viewSessions.orientation" = "stacked";
+    "chat.mcp.gallery.enabled" = true;
     "claudeCode.preferredLocation" = "panel";
-    "github-enterprise.uris" = ["https://stime.ghe.com"];
     "claudeCode.hideOnboarding" = true;
+    "github-enterprise.uris" = ["https://stime.ghe.com"];
   };
 
-  # Imported verbatim from the real Windows profile at
-  # ${winVscodeUserDir}/keybindings.json.
+  telescopeKeybindings = [
+    {
+      key = "ctrl+p";
+      command = "code-telescope.fuzzy.file";
+    }
+    {
+      key = "ctrl+shift+f";
+      command = "code-telescope.fuzzy.wsText";
+    }
+  ];
+
+  obsidianKeybindings = [
+    {
+      key = "ctrl+alt+o";
+      command = "obsidian-md-vsc.connect-with-vault";
+    }
+  ];
+
+  # The oem_plus / numpad_subtract spellings are Windows key names; VS Code
+  # accepts them cross-platform, so they are kept verbatim.
   workKeybindings = [
     {
       key = "ctrl+shift+oem_plus";
@@ -190,52 +225,44 @@
       when = "!config.claudeCode.useTerminal";
     }
   ];
-
-  telescopeKeybindings = [
-    {
-      key = "ctrl+p";
-      command = "code-telescope.fuzzy.file";
-    }
-    {
-      key = "ctrl+shift+f";
-      command = "code-telescope.fuzzy.wsText";
-    }
-  ];
-
-  obsidianKeybindings = [
-    {
-      key = "ctrl+alt+o";
-      command = "obsidian-md-vsc.connect-with-vault";
-    }
-  ];
 in {
-  imports = [./obsidian.nix];
-
-  programs.vscode = lib.mkIf (!isWork) {
+  programs.vscode = {
     enable = true;
+    package = vscodePkg;
     profiles.default = {
-      extensions = personalAllExtensions;
-      userSettings = commonSettings;
-      keybindings = telescopeKeybindings ++ obsidianKeybindings;
+      extensions =
+        baseExtensions
+        ++ codeTelescopeExt
+        ++ autoHideExt
+        ++ obsidianExt
+        ++ (
+          if isWork
+          then workExtensions
+          else personalExtensions
+        );
+
+      userSettings =
+        commonSettings
+        // (
+          if isWork
+          then workSettings
+          else {}
+        );
+
+      keybindings =
+        telescopeKeybindings
+        ++ obsidianKeybindings
+        ++ (
+          if isWork
+          then workKeybindings
+          else []
+        );
     };
   };
 
-  home.activation = lib.mkIf isWork {
-    vscodeWindowsSync = lib.hm.dag.entryAfter ["writeBoundary"] ''
-      install -Dm644 ${jsonFormat.generate "vscode-work-settings.json" workSettings} \
-        "${winVscodeUserDir}/settings.json"
-      install -Dm644 ${jsonFormat.generate "vscode-work-keybindings.json" workKeybindings} \
-        "${winVscodeUserDir}/keybindings.json"
-
-      codeCli="/mnt/c/Users/${winUser}/AppData/Local/Programs/Microsoft VS Code/bin/code.cmd"
-      if [ -x "$codeCli" ]; then
-        installed=$("$codeCli" --list-extensions 2>/dev/null || true)
-        for ext in ${lib.concatStringsSep " " workExtensionIds}; do
-          if ! grep -qix "$ext" <<< "$installed"; then
-            "$codeCli" --install-extension "$ext" --force || true
-          fi
-        done
-      fi
-    '';
-  };
+  # VS Code stores credentials (GitHub, Copilot, Azure) through the
+  # freedesktop Secret Service. Nothing provided one in this distro, so logins
+  # would not survive a restart. This also makes the git-credential-libsecret
+  # helper configured in dev/git.nix actually functional.
+  services.gnome-keyring.enable = true;
 }

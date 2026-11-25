@@ -8,6 +8,10 @@
   programs.yazi = {
     enable = true;
     enableZshIntegration = true;
+    # home.stateVersion (24.11) is below 26.05, so the default is still the
+    # legacy "yy". Pin it so the wrapper name doesn't change under us when
+    # stateVersion is eventually bumped.
+    shellWrapperName = "yy";
     settings = {
       yazi = {
         log = {

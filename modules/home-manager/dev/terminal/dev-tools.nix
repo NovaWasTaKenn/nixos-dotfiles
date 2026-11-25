@@ -8,9 +8,19 @@
     github-copilot-cli
     bind
     cloud-init
-    podman
     proxmox-auto-install-assistant
     sops
     age
+    openssl
   ];
+
+  # Supplies the podman package itself (services.podman.package is not nullable),
+  # so it must not also be listed in home.packages above.
+  # Writes ~/.config/containers/{policy,registries,storage,containers}.conf.
+  services.podman = {
+    enable = true;
+    settings.policy = {
+      default = [{type = "insecureAcceptAnything";}];
+    };
+  };
 }

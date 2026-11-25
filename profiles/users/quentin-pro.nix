@@ -14,7 +14,10 @@ in {
     ../../modules/home-manager/dev/terminal/ghostty.nix
     ../../modules/home-manager/dev/terminal/dev-tools.nix
     ../../modules/home-manager/dev/ripgrep.nix
-    # ../../modules/home-manager/dev/vscode/main.nix
+    ../../modules/home-manager/dev/ssh.nix
+    ../../modules/home-manager/obsidian.nix
+    ../../modules/home-manager/windows.nix
+    ../../modules/home-manager/dev/vscode/main.nix
     ../../modules/home-manager/automation
     ../../modules/home-manager/dev/terminal/ia.nix
     ../../modules/home-manager/syncthing.nix
@@ -23,8 +26,8 @@ in {
 
   fonts.fontconfig.enable = true;
 
-  # Proxy forwarding bluetooth MIDI controls via MPRIS2 to control media player
-  services.mpris-proxy.enable = true;
+  # (mpris-proxy removed: it proxies Bluetooth MIDI media keys, and this host
+  # no longer enables Bluetooth — WSL has no radio.)
 
   # Home Manager needs a bit of information about you and the paths it should
   # manage.

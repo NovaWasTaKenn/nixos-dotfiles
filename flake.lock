@@ -152,11 +152,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793659299,
-        "narHash": "sha256-ajHwEd/BC8v2RVwPD9W8LYyMXAgNdUvkRtmbvGqA4/s=",
+        "lastModified": 1794060367,
+        "narHash": "sha256-4sMv3OexlKnrtjL9vqZYxadqPiA970xg77P7ppjLR7M=",
         "owner": "NovaWasTakenn",
         "repo": "myCli",
-        "rev": "24e5f0d4a7e6615cfd3ab5e839212b98a2ea58b5",
+        "rev": "c58cbd156aabc5480187d743ab15cf80618bd7f2",
         "type": "github"
       },
       "original": {

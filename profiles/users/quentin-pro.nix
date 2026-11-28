@@ -16,8 +16,9 @@ in {
     ../../modules/home-manager/dev/ripgrep.nix
     ../../modules/home-manager/dev/ssh.nix
     ../../modules/home-manager/obsidian.nix
-    ../../modules/home-manager/windows.nix
-    ../../modules/home-manager/dev/vscode/main.nix
+    ../../modules/home-manager/wsl-interop.nix
+    # VS Code runs on Windows (Remote-WSL); `code .` resolves to the Windows CLI
+    # ../../modules/home-manager/dev/vscode/main.nix
     ../../modules/home-manager/automation
     ../../modules/home-manager/dev/terminal/ia.nix
     ../../modules/home-manager/syncthing.nix

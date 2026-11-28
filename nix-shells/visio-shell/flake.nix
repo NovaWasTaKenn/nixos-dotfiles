@@ -43,14 +43,26 @@
         openssl
 
         pkgs-25-05.azure-cli
+
+        # agent workflow tooling: lint + secret scan (see dotfiles epic agentic-workflow)
+        pkgs-25-05.ruff
+        pkgs-25-05.gitleaks
         zsh
       ];
 
       shellHook = ''
 
-        source $HOME/.dotfiles/nix-shells/visio-shell/.env
+        # azure-cli (python3.12) propagates its interpreter ahead of ours on PATH,
+        # which silently built the venv on 3.12 while prod runs 3.10. Pin ours first.
+        export PATH="${python}/bin:$PATH"
 
-        echo "🎉 Visio! Nix shell initializing... ✨"
+        envFile=$HOME/.dotfiles/nix-shells/visio-shell/.env
+        if [ -f "$envFile" ]; then
+          source "$envFile"
+        else
+          echo "visio-shell: WARNING $envFile is missing — projectPath/dbName unset, most commands will fail"
+        fi
+
         # PKG_CONFIG_PATH for pycairo and other C libraries
         export PKG_CONFIG_PATH=$(for p in \
           ${pkgs.cairo.dev} \
@@ -63,20 +75,16 @@
           ${pkgs.libpng.dev}; do
             echo -n "$p/lib/pkgconfig:"
           done):$PKG_CONFIG_PATH
-        echo "🔧 PKG_CONFIG_PATH configured for C libraries"
 
         # LD_LIBRARY_PATH for unixODBC, libstdc++, FreeTDS
         export LD_LIBRARY_PATH=${pkgs.unixODBC}/lib:${pkgs.stdenv.cc.cc.lib}/lib:${pkgs.freetds}/lib:$LD_LIBRARY_PATH
-        echo "📚 LD_LIBRARY_PATH configured for ODBC & FreeTDS"
 
         # Create ODBC and FreeTDS environment variables
         export ODBCINI=$projectPath/.shell-env-nixos/odbc.ini
         export ODBCSYSINI=$projectPath/.shell-env-nixos
         export ODBCINSTINI=odbcinst.ini
         export FREETDSCONF=$projectPath/.shell-env-nixos/freetds.conf
-        echo "🌐 ODBC environment variables configured, ODBCSYSINI : $ODBCSYSINI"
 
-        echo "📁 Creating ODBC configuration files..."
         # Create odbc and freetds config files
         mkdir -p $ODBCSYSINI
 
@@ -90,7 +98,6 @@
         Encrypt = yes
         EOF
 
-        echo "⚙️  Generating FreeTDS ODBC driver configuration..."
         cat > "$ODBCSYSINI/$ODBCINSTINI" <<EOF
         [FreeTDS]
         Description=FreeTDS
@@ -118,22 +125,21 @@
         encryption = require
         EOF
 
-        echo "✅ ODBC configuration files created successfully!"
-        echo ""
-        echo "📍 Working directory: $PWD"
         venvPath=$projectPath/.python-venv-nixos
-        # Create venv if not exists
-        if [ ! -d $venvPath ]; then
-          echo "🐍 Creating Python virtual environment with $(python --version)"
-          python -m venv $venvPath
-          echo "✅ Virtual environment created at $venvPath"
+        wantPy=$(python -c "import sys; print('%d.%d' % sys.version_info[:2])")
+        if [ ! -d "$venvPath" ]; then
+          echo "visio-shell: creating venv with $(python --version)"
+          ${python}/bin/python -m venv "$venvPath"
         else
-          echo "♻️  Using existing Python virtual environment"
+          havePy=$(sed -n "s/^version = \(.*\)\.[0-9]*$/\1/p" "$venvPath/pyvenv.cfg" 2>/dev/null)
+          if [ -n "$havePy" ] && [ "$havePy" != "$wantPy" ]; then
+            echo "visio-shell: WARNING venv runs Python $havePy but this shell declares $wantPy (prod runs 3.10)."
+            echo "visio-shell:          rm -rf $venvPath  and re-enter the shell to rebuild."
+          fi
         fi
 
         source $venvPath/bin/activate
 
-        echo "🔌 Virtual environment activated"
 
 
         alias prs='python manage.py runserver'
@@ -141,11 +147,8 @@
         alias pmm='python manage.py makemigrations'
         alias pmi='python manage.py migrate'
 
-        echo "🔌 Aliases set"
 
-        echo ""
-        echo "🎊 Django Nix environment setup complete! 🚀"
-        echo "🎯 Ready for Django development with FreeTDS support!"
+        echo "visio-shell ready: $(python --version 2>&1), venv $venvPath"
 
       '';
     };

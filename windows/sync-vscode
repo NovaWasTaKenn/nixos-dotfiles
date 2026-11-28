@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Run the Windows VS Code bootstrap from a WSL shell.
+#
+#   ./windows/sync-vscode            repo -> Windows
+#   ./windows/sync-vscode -Export    Windows -> repo
+#   ./windows/sync-vscode -WhatIf    dry run
+#
+# PowerShell cannot read /home/..., so the repo is addressed over
+# \\wsl.localhost\<distro>\... . -ExecutionPolicy Bypass is required: a script
+# on a UNC path counts as remote, which RemoteSigned refuses.
+set -euo pipefail
+
+# The distro name, not the hostname -- they differ here (nixos2 vs wsl) and
+# only the distro name is valid in a \\wsl.localhost path.
+distro="${WSL_DISTRO_NAME:-}"
+if [ -z "$distro" ]; then
+  echo "WSL_DISTRO_NAME is unset; run this from inside WSL." >&2
+  exit 1
+fi
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+unc="\\\\wsl.localhost\\${distro}${here//\//\\}\\bootstrap.ps1"
+
+printf 'running %s\n' "$unc"
+
+exec /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe \
+  -NoProfile -ExecutionPolicy Bypass -File "$unc" "$@"

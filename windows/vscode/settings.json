@@ -1,0 +1,71 @@
+{
+  "chat.mcp.gallery.enabled": true,
+  "chat.tools.terminal.autoApprove": {
+    "/^cd webapp; python manage\\.py test chatbot --verbosity=1$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^git branch --show-current; git remote -v$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^python manage\\.py check$/": {
+      "approve": true,
+      "matchCommandLine": true
+    }
+  },
+  "chat.tools.urls.autoApprove": {
+    "https://*.databricks.com": true,
+    "https://*.k8s.io": true,
+    "https://*.microsoft.com": true,
+    "https://arxiv.org": true,
+    "https://code.visualstudio.com": true,
+    "https://docs.solo.io": true,
+    "https://github.com/kubernetes-sigs": true,
+    "https://github.com/microsoft/vscode/wiki/*": true,
+    "https://kgateway.dev": true,
+    "https://kubernetes.io": true,
+    "https://learn.microsoft.com": true,
+    "https://raw.githubusercontent.com/kubernetes-sigs": true
+  },
+  "chat.viewSessions.orientation": "stacked",
+  "claudeCode.hideOnboarding": true,
+  "claudeCode.preferredLocation": "panel",
+  "diffEditor.ignoreTrimWhitespace": false,
+  "editor.largeFileOptimizations": false,
+  "editor.lineNumbers": "relative",
+  "editor.unicodeHighlight.invisibleCharacters": false,
+  "explorer.openEditors.visible": 1,
+  "files.watcherExclude": {
+    "**/.ammonite": true,
+    "**/.bloop": true,
+    "**/.metals": true
+  },
+  "git.enableSmartCommit": true,
+  "github-enterprise.uris": [
+    "https://stime.ghe.com"
+  ],
+  "github.copilot.editor.enableAutoCompletions": true,
+  "github.copilot.enable": {
+    "*": false,
+    "html": false,
+    "markdown": false,
+    "plaintext": false,
+    "python": false,
+    "scminput": false
+  },
+  "github.copilot.nextEditSuggestions.enabled": true,
+  "python.analysis.extraPaths": [],
+  "python.createEnvironment.trigger": "off",
+  "python.defaultInterpreterPath": "c:\\Users\\qlenestour\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+  "terminal.integrated.persistentSessionScrollback": 1000,
+  "terminal.integrated.scrollback": 10000,
+  "terminal.integrated.stickyScroll.enabled": false,
+  "terraform.validation.enableEnhancedValidation": false,
+  "workbench.activityBar.location": "hidden",
+  "workbench.colorTheme": "Tiny Light",
+  "workbench.iconTheme": "material-icon-theme",
+  "workbench.secondarySideBar.defaultVisibility": "hidden",
+  "workbench.sideBar.location": "right",
+  "zenMode.hideLineNumbers": false
+}

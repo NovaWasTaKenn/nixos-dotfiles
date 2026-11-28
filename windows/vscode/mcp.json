@@ -1,0 +1,72 @@
+{
+	"servers": {
+		"com.microsoft/azure": {
+			"type": "stdio",
+			"command": "dnx",
+			"args": [
+				"Azure.Mcp@3.0.0-beta.6",
+				"--yes",
+				"--",
+				"server",
+				"start"
+			],
+			"gallery": "https://api.mcp.github.com",
+			"version": "3.0.0-beta.6"
+		},
+		"io.github.SonarSource/sonarqube-mcp-server": {
+			"type": "stdio",
+			"command": "docker",
+			"args": [
+				"run",
+				"-i",
+				"--rm",
+				"-e",
+				"SONARQUBE_TOKEN",
+				"-e",
+				"SONARQUBE_URL",
+				"docker.io/sonarsource/sonarqube-mcp"
+			],
+			"env": {
+				"SONARQUBE_TOKEN": "${input:SONARQUBE_TOKEN}",
+				"SONARQUBE_URL": "${input:SONARQUBE_URL}"
+			},
+			"gallery": "https://api.mcp.github.com",
+			"version": "1.21.0"
+		}
+	},
+	"inputs": [
+		{
+			"id": "SONARQUBE_TOKEN",
+			"type": "promptString",
+			"description": "SonarQube Cloud Token",
+			"password": true
+		},
+		{
+			"id": "SONARQUBE_ORG",
+			"type": "promptString",
+			"description": "SonarQube Cloud Organization Key",
+			"password": false
+		},
+		{
+			"id": "SONARQUBE_URL",
+			"type": "promptString",
+			"description": "SonarQube Server URL",
+			"password": false
+		},
+		{
+			"id": "sonarqube_token",
+			"type": "promptString",
+			"description": "SonarQube Token"
+		},
+		{
+			"id": "sonarqube_org",
+			"type": "promptString",
+			"description": "SonarQube Organization Key"
+		},
+		{
+			"id": "sonarqube_url",
+			"type": "promptString",
+			"description": "SonarQube URL"
+		}
+	]
+}

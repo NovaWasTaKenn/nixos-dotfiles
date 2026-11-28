@@ -1,0 +1,38 @@
+[
+  {
+    "command": "workbench.action.zoomOut",
+    "key": "ctrl+shift+oem_plus"
+  },
+  {
+    "command": "-workbench.action.zoomOut",
+    "key": "ctrl+numpad_subtract"
+  },
+  {
+    "command": "-workbench.action.zoomIn",
+    "key": "ctrl+shift+oem_plus"
+  },
+  {
+    "command": "extension.vim_escape",
+    "key": "escape",
+    "when": "editorTextFocus && vim.active && !inDebugRepl"
+  },
+  {
+    "command": "claudeVSCodeSidebar.focus",
+    "key": "ctrl+shift+i"
+  },
+  {
+    "command": "workbench.action.chat.open",
+    "key": "ctrl+shift+alt+win+i",
+    "when": "!chatSetupDisabledInWorkspace && !chatSetupHidden"
+  },
+  {
+    "command": "-workbench.action.chat.open",
+    "key": "ctrl+alt+i",
+    "when": "!chatSetupDisabledInWorkspace && !chatSetupHidden"
+  },
+  {
+    "command": "claude-vscode.editor.openLast",
+    "key": "ctrl+alt+u",
+    "when": "!config.claudeCode.useTerminal"
+  }
+]
